@@ -62,7 +62,7 @@ send.onclick = async () => {
   const nameEl = document.getElementById('name');
   const textEl = document.getElementById('text');
   const n = nameEl.value.trim(), t = textEl.value.trim();
-  if (!n || !t) return alert('Заполните имя и описание');
+  if (!n || !t) return alert('Введите имя и опишите проблему (версия 2)');
   try {
     const r = await addDoc(collection(db, 'tickets'), { name: n, text: t, status: 0, ts: Date.now() });
     mine.push(r.id);
