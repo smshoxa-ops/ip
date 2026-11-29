@@ -59,12 +59,19 @@ mine.forEach(watch);
 
 // Отправка в базу
 send.onclick = async () => {
-  if (!name.value || !text.value) return alert('Заполните имя и описание');
-  const r = await addDoc(collection(db, 'tickets'), { name: name.value, text: text.value, status: 0, ts: Date.now() });
-  mine.push(r.id);
-  localStorage.mine = JSON.stringify(mine);
-  watch(r.id);
-  text.value = '';
+  const nameEl = document.getElementById('name');
+  const textEl = document.getElementById('text');
+  const n = nameEl.value.trim(), t = textEl.value.trim();
+  if (!n || !t) return alert('Заполните имя и описание');
+  try {
+    const r = await addDoc(collection(db, 'tickets'), { name: n, text: t, status: 0, ts: Date.now() });
+    mine.push(r.id);
+    localStorage.mine = JSON.stringify(mine);
+    watch(r.id);
+    textEl.value = '';
+  } catch (e) {
+    alert('Не удалось отправить: ' + e.message);
+  }
 };
 </script>
 </body>
