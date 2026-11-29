@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Служба поддержки</title>
+<style>
+body{font-family:sans-serif;max-width:600px;margin:20px auto;padding:0 12px}
+input,textarea,button{width:100%;padding:10px;margin:4px 0;font-size:16px;box-sizing:border-box}
+button{background:#2a8ff7;color:#fff;border:0;border-radius:8px}
+.t{border:1px solid #ddd;border-radius:8px;padding:10px;margin:8px 0}
+.msg{white-space:pre-wrap}
+.ans{background:#eaf6ec;border-radius:8px;padding:8px;margin:6px 0;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<h1>Служба поддержки</h1>
+
+<h2>Частые вопросы</h2>
+<details><summary>Как оставить обращение?</summary>Заполните форму ниже и нажмите «Отправить».</details>
+<details><summary>Как узнать, что с моим обращением?</summary>Статус и ответ поддержки видны в списке «Мои обращения»: Новое, В работе или Решено.</details>
+
+<h2>Новое обращение</h2>
+<input id="name" placeholder="Ваше имя">
+<textarea id="text" rows="3" placeholder="Опишите проблему"></textarea>
+<button id="send">Отправить</button>
+
+<h2>Мои обращения</h2>
+<div id="list">Обращений пока нет</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, addDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ВСТАВЬТЕ СЮДА ВАШИ ДАННЫЕ ИЗ FIREBASE
+const config = {
+  apiKey: "ВСТАВЬТЕ",
+  authDomain: "ВСТАВЬТЕ",
+  projectId: "ВСТАВЬТЕ",
+  appId: "ВСТАВЬТЕ"
+};
+
+const db = getFirestore(initializeApp(config));   // подключение к базе
+const S = ['Новое', 'В работе', 'Решено'];
+const mine = JSON.parse(localStorage.mine || '[]'); // номера моих обращений
+const data = {};
+const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+
+// Следим за обращением: когда админ меняет статус или отвечает, всё обновляется само
+function watch(id) {
+  onSnapshot(doc(db, 'tickets', id), d => {
+    if (d.exists()) data[id] = d.data(); else delete data[id];
+    list.innerHTML = Object.values(data).map(t =>
+      '<div class="t"><b>' + esc(t.name) + '</b>: <span class="msg">' + esc(t.text) + '</span><br>Статус: <b>' + S[t.status] + '</b>' +
+      (t.reply ? '<div class="ans"><b>Ответ поддержки:</b><br>' + esc(t.reply) + '</div>' : '') + '</div>'
+    ).join('') || 'Обращений пока нет';
+  });
+}
+mine.forEach(watch);
+
+// Отправка в базу
+send.onclick = async () => {
+  if (!name.value || !text.value) return alert('Заполните имя и описание');
+  const r = await addDoc(collection(db, 'tickets'), { name: name.value, text: text.value, status: 0, ts: Date.now() });
+  mine.push(r.id);
+  localStorage.mine = JSON.stringify(mine);
+  watch(r.id);
+  text.value = '';
+};
+</script>
+</body>
+</html>
